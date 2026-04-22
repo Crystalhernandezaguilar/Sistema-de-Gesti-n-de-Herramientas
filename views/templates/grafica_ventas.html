@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gráfica de Ventas - UTNG</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Segoe UI',sans-serif; background:#f5f5f5; }
+
+        .navbar {
+            background:linear-gradient(135deg,#1565c0,#0d47a1);
+            color:white; padding:15px 30px;
+            display:flex; justify-content:space-between; align-items:center;
+            box-shadow:0 2px 8px rgba(0,0,0,0.1);
+        }
+        .navbar h1 { font-size:20px; }
+        .btn-back {
+            background:rgba(255,255,255,0.2); color:white;
+            padding:8px 16px; border:none; border-radius:5px;
+            text-decoration:none; font-size:14px;
+            display:flex; align-items:center; gap:6px;
+        }
+        .btn-back:hover { background:rgba(255,255,255,0.3); }
+
+        .container { max-width:1100px; margin:30px auto; padding:0 20px; }
+
+        /* Filtros */
+        .filtros-card {
+            background:white; border-radius:10px; padding:24px 28px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:24px;
+            display:flex; align-items:flex-end; gap:16px; flex-wrap:wrap;
+        }
+        .filtros-card h2 { 
+            width:100%; color:#1565c0; font-size:1.1rem;
+            margin-bottom:8px; display:flex; align-items:center; gap:8px;
+        }
+        .form-group { display:flex; flex-direction:column; gap:5px; }
+        .form-group label { font-size:0.85rem; font-weight:600; color:#424242; }
+        .form-group input[type="date"] {
+            padding:10px 14px; border:2px solid #e0e0e0; border-radius:8px;
+            font-size:0.9rem; transition:border .2s; min-width:160px;
+        }
+        .form-group input:focus { outline:none; border-color:#1565c0; }
+
+        .btn-filtrar {
+            padding:10px 22px; background:#1565c0; color:white;
+            border:none; border-radius:8px; font-size:0.9rem; font-weight:700;
+            cursor:pointer; display:flex; align-items:center; gap:8px;
+            transition:background .2s; height:42px;
+        }
+        .btn-filtrar:hover { background:#0d47a1; }
+
+        .btn-pdf {
+            padding:10px 22px; background:#e53935; color:white;
+            border:none; border-radius:8px; font-size:0.9rem; font-weight:700;
+            cursor:pointer; display:flex; align-items:center; gap:8px;
+            transition:background .2s; height:42px; text-decoration:none;
+        }
+        .btn-pdf:hover { background:#b71c1c; }
+
+        /* Tarjetas resumen */
+        .stats-grid {
+            display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+            gap:16px; margin-bottom:24px;
+        }
+        .stat-card {
+            background:white; border-radius:10px; padding:20px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.08);
+            border-left:4px solid #1565c0;
+            display:flex; align-items:center; gap:14px;
+        }
+        .stat-icon {
+            width:46px; height:46px; border-radius:10px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:1.3rem; flex-shrink:0;
+        }
+        .stat-value { font-size:1.4rem; font-weight:700; color:#1a237e; }
+        .stat-label { font-size:0.8rem; color:#888; margin-top:2px; }
+
+        /* Gráfica */
+        .chart-card {
+            background:white; border-radius:10px; padding:24px 28px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:24px;
+        }
+        .chart-card h3 {
+            color:#1565c0; font-size:1rem; margin-bottom:20px;
+            display:flex; align-items:center; gap:8px;
+        }
+        .chart-wrap { position:relative; height:350px; }
+
+        /* Tabla */
+        .table-card {
+            background:white; border-radius:10px; padding:24px 28px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.08);
+        }
+        .table-card h3 {
+            color:#1565c0; font-size:1rem; margin-bottom:16px;
+            display:flex; align-items:center; gap:8px;
+        }
+        table { width:100%; border-collapse:collapse; }
+        th, td { padding:11px 14px; text-align:left; border-bottom:1px solid #f0f0f0; font-size:0.9rem; }
+        th { background:#f5f5f5; font-weight:600; color:#424242; }
+        tr:hover td { background:#fafafa; }
+        .total-row td { font-weight:700; color:#1565c0; background:#e3f2fd !important; }
+
+        /* Loading */
+        .loading { text-align:center; padding:40px; color:#888; }
+        .spinner {
+            width:36px; height:36px; border:3px solid #e0e0e0;
+            border-top-color:#1565c0; border-radius:50%;
+            animation:spin .7s linear infinite; margin:0 auto 12px;
+        }
+        @keyframes spin { to { transform:rotate(360deg); } }
+
+        .empty-msg { text-align:center; padding:30px; color:#aaa; font-size:0.9rem; }
+
+        @media(max-width:768px) {
+            .filtros-card { flex-direction:column; align-items:stretch; }
+            .btn-filtrar, .btn-pdf { width:100%; justify-content:center; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1><i class="fas fa-chart-line" style="margin-right:8px;"></i>Gráfica de Ventas — UTNG</h1>
+    <a href="{{ url_for('dashboard_alumno') }}" class="btn-back">
+        <i class="fas fa-arrow-left"></i> Dashboard
+    </a>
+</nav>
+
+<div class="container">
+
+    <!-- Filtros -->
+    <div class="filtros-card">
+        <h2><i class="fas fa-filter"></i> Filtrar por rango de fechas</h2>
+
+        <div class="form-group">
+            <label for="inicio">Fecha inicio</label>
+            <input type="date" id="inicio" value="2025-01-01">
+        </div>
+
+        <div class="form-group">
+            <label for="fin">Fecha fin</label>
+            <input type="date" id="fin" value="2025-01-31">
+        </div>
+
+        <button class="btn-filtrar" onclick="cargarDatos()">
+            <i class="fas fa-search"></i> Filtrar
+        </button>
+
+        <a id="btn-pdf" href="#" class="btn-pdf" onclick="exportarPDF()">
+            <i class="fas fa-file-pdf"></i> Exportar PDF
+        </a>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card" style="border-left-color:#1565c0;">
+            <div class="stat-icon" style="background:#e3f2fd;color:#1565c0;"><i class="fas fa-calendar-alt"></i></div>
+            <div>
+                <div class="stat-value" id="stat-registros">—</div>
+                <div class="stat-label">Registros encontrados</div>
+            </div>
+        </div>
+        <div class="stat-card" style="border-left-color:#2e7d32;">
+            <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="fas fa-dollar-sign"></i></div>
+            <div>
+                <div class="stat-value" id="stat-total">—</div>
+                <div class="stat-label">Total del período</div>
+            </div>
+        </div>
+        <div class="stat-card" style="border-left-color:#f57c00;">
+            <div class="stat-icon" style="background:#fff3e0;color:#f57c00;"><i class="fas fa-chart-bar"></i></div>
+            <div>
+                <div class="stat-value" id="stat-promedio">—</div>
+                <div class="stat-label">Promedio por día</div>
+            </div>
+        </div>
+        <div class="stat-card" style="border-left-color:#6a1b9a;">
+            <div class="stat-icon" style="background:#f3e5f5;color:#6a1b9a;"><i class="fas fa-arrow-up"></i></div>
+            <div>
+                <div class="stat-value" id="stat-maximo">—</div>
+                <div class="stat-label">Venta máxima</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráfica -->
+    <div class="chart-card">
+        <h3><i class="fas fa-chart-line"></i> Ventas por fecha</h3>
+        <div class="chart-wrap">
+            <div class="loading" id="loading-chart">
+                <div class="spinner"></div>
+                Cargando datos...
+            </div>
+            <canvas id="miGrafica" style="display:none;"></canvas>
+        </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-card">
+        <h3><i class="fas fa-table"></i> Detalle de ventas</h3>
+        <div id="tabla-container">
+            <div class="empty-msg">Selecciona un rango de fechas y presiona Filtrar</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+let grafica = null;
+
+async function cargarDatos() {
+    const inicio = document.getElementById('inicio').value;
+    const fin    = document.getElementById('fin').value;
+
+    if (!inicio || !fin) {
+        alert('Por favor selecciona ambas fechas');
+        return;
+    }
+    if (inicio > fin) {
+        alert('La fecha de inicio no puede ser mayor a la fecha fin');
+        return;
+    }
+
+    // Mostrar loading
+    document.getElementById('loading-chart').style.display = 'block';
+    document.getElementById('miGrafica').style.display = 'none';
+
+    try {
+        const resp = await fetch(`/api/ventas?inicio=${inicio}&fin=${fin}`);
+        const data = await resp.json();
+
+        if (data.error) {
+            alert('Error: ' + data.error);
+            return;
+        }
+
+        actualizarStats(data);
+        actualizarGrafica(data);
+        actualizarTabla(data);
+
+    } catch(e) {
+        alert('Error de conexión con el servidor');
+        console.error(e);
+    }
+}
+
+function actualizarStats(data) {
+    const totales = data.totales || [];
+    const total   = totales.reduce((a,b) => a+b, 0);
+    const prom    = totales.length ? total / totales.length : 0;
+    const max     = totales.length ? Math.max(...totales) : 0;
+
+    document.getElementById('stat-registros').textContent = totales.length;
+    document.getElementById('stat-total').textContent     = '$' + total.toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+    document.getElementById('stat-promedio').textContent  = '$' + prom.toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+    document.getElementById('stat-maximo').textContent    = '$' + max.toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function actualizarGrafica(data) {
+    document.getElementById('loading-chart').style.display = 'none';
+    const canvas = document.getElementById('miGrafica');
+    canvas.style.display = 'block';
+
+    const ctx = canvas.getContext('2d');
+
+    if (grafica) grafica.destroy();
+
+    grafica = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.fechas,
+            datasets: [{
+                label: 'Ventas ($)',
+                data: data.totales,
+                borderColor: '#1565c0',
+                backgroundColor: 'rgba(21,101,192,0.08)',
+                borderWidth: 2.5,
+                pointBackgroundColor: '#1565c0',
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ' $' + ctx.raw.toLocaleString('es-MX', {minimumFractionDigits:2})
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    ticks: {
+                        callback: val => '$' + val.toLocaleString('es-MX')
+                    }
+                }
+            }
+        }
+    });
+}
+
+function actualizarTabla(data) {
+    if (!data.fechas || data.fechas.length === 0) {
+        document.getElementById('tabla-container').innerHTML =
+            '<div class="empty-msg">No hay ventas en el rango seleccionado</div>';
+        return;
+    }
+
+    const total = data.totales.reduce((a,b) => a+b, 0);
+    let rows = data.fechas.map((f, i) =>
+        `<tr>
+            <td>${i+1}</td>
+            <td>${f}</td>
+            <td>$${data.totales[i].toLocaleString('es-MX', {minimumFractionDigits:2})}</td>
+        </tr>`
+    ).join('');
+
+    document.getElementById('tabla-container').innerHTML = `
+        <table>
+            <thead>
+                <tr><th>#</th><th>Fecha</th><th>Total</th></tr>
+            </thead>
+            <tbody>
+                ${rows}
+                <tr class="total-row">
+                    <td colspan="2"><i class="fas fa-calculator"></i> TOTAL</td>
+                    <td>$${total.toLocaleString('es-MX', {minimumFractionDigits:2})}</td>
+                </tr>
+            </tbody>
+        </table>`;
+}
+
+function exportarPDF() {
+    const inicio = document.getElementById('inicio').value;
+    const fin    = document.getElementById('fin').value;
+    if (!inicio || !fin) { alert('Selecciona un rango de fechas primero'); return; }
+    window.location.href = `/exportar_pdf?inicio=${inicio}&fin=${fin}`;
+}
+
+// Cargar al entrar con fechas del mes actual
+window.onload = () => {
+    const hoy   = new Date();
+    const ini   = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    const fmt   = d => d.toISOString().split('T')[0];
+    document.getElementById('inicio').value = fmt(ini);
+    document.getElementById('fin').value    = fmt(hoy);
+    cargarDatos();
+};
+</script>
+</body>
+</html>

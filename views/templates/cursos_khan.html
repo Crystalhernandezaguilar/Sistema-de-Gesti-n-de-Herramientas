@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cursos Khan Academy - UTNG</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Segoe UI',sans-serif; background:#f0f2f5; }
+
+        .navbar {
+            background:linear-gradient(135deg,#1565c0,#0d47a1);
+            color:white; padding:15px 30px;
+            display:flex; justify-content:space-between; align-items:center;
+            box-shadow:0 2px 8px rgba(0,0,0,0.1);
+        }
+        .navbar h1 { font-size:20px; }
+        .btn-back {
+            background:rgba(255,255,255,0.2); color:white;
+            padding:8px 16px; border:none; border-radius:5px;
+            text-decoration:none; font-size:14px;
+            display:flex; align-items:center; gap:6px; transition:background .2s;
+        }
+        .btn-back:hover { background:rgba(255,255,255,0.3); }
+
+        .container { max-width:1200px; margin:30px auto; padding:0 20px; }
+
+        .intro-card {
+            background:white; border-radius:10px; padding:25px 30px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:25px;
+            border-left:5px solid #1db954;
+            display:flex; align-items:center; gap:18px;
+        }
+        .intro-card img { width:50px; }
+        .intro-card h2 { color:#1a7a36; font-size:1.2rem; margin-bottom:4px; }
+        .intro-card p  { color:#666; font-size:0.88rem; }
+
+        /* Filtros carrera */
+        .filters { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:25px; }
+        .filter-btn {
+            padding:8px 18px; background:white; border:2px solid #e0e0e0;
+            border-radius:20px; font-size:0.85rem; font-weight:600;
+            cursor:pointer; color:#555; transition:all .2s;
+            display:flex; align-items:center; gap:6px;
+        }
+        .filter-btn.active, .filter-btn:hover { background:#1db954; border-color:#1db954; color:white; }
+
+        /* Sección por categoría */
+        .cat-section { margin-bottom:35px; }
+        .cat-title {
+            font-size:1.05rem; font-weight:700; color:#1a237e;
+            margin-bottom:15px; padding-bottom:10px;
+            border-bottom:2px solid #e0e0e0;
+            display:flex; align-items:center; gap:8px;
+        }
+
+        .courses-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
+
+        .course-card {
+            background:white; border-radius:10px; overflow:hidden;
+            box-shadow:0 2px 8px rgba(0,0,0,0.08);
+            display:flex; flex-direction:column;
+            transition:transform .2s, box-shadow .2s;
+        }
+        .course-card:hover { transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,0,0,0.12); }
+
+        .course-banner {
+            height:90px; display:flex; align-items:center; justify-content:center;
+            font-size:2.5rem;
+        }
+        .course-body { padding:14px; flex:1; display:flex; flex-direction:column; }
+        .course-title { font-weight:700; font-size:0.92rem; color:#1c1e21; margin-bottom:6px; line-height:1.4; }
+        .course-desc  { font-size:0.81rem; color:#666; line-height:1.5; flex:1; margin-bottom:10px; }
+
+        .course-tags { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+        .ctag { padding:2px 9px; border-radius:10px; font-size:0.72rem; font-weight:600; }
+        .ctag-green  { background:#e8f5e9; color:#2e7d32; }
+        .ctag-blue   { background:#e3f2fd; color:#1565c0; }
+        .ctag-orange { background:#fff3e0; color:#e65100; }
+        .ctag-red    { background:#fce4ec; color:#c2185b; }
+        .ctag-purple { background:#f3e5f5; color:#7b1fa2; }
+
+        .btn-khan {
+            display:flex; align-items:center; justify-content:center; gap:7px;
+            padding:10px; background:#1db954; color:white;
+            border:none; border-radius:8px; font-size:0.88rem; font-weight:700;
+            text-decoration:none; transition:background .2s; margin-top:auto;
+        }
+        .btn-khan:hover { background:#17a347; }
+
+        @media(max-width:768px) { .courses-grid{grid-template-columns:1fr 1fr;} }
+        @media(max-width:480px) { .courses-grid{grid-template-columns:1fr;} }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>🎓 Cursos Khan Academy — UTNG</h1>
+    <a href="{{ url_for('dashboard_alumno') }}" class="btn-back">
+        <i class="fas fa-arrow-left"></i> Dashboard
+    </a>
+</nav>
+
+<div class="container">
+
+    <div class="intro-card">
+        <img src="https://cdn.kastatic.org/images/khan-logo-dark-background.new.png" alt="Khan Academy" onerror="this.style.display='none'">
+        <div>
+            <h2>Cursos gratuitos de Khan Academy</h2>
+            <p>Materias relacionadas con <strong>Energías Renovables, Mecatrónica y Procesos Industriales</strong>. Todos los cursos son gratuitos y en español.</p>
+        </div>
+    </div>
+
+    <!-- Filtros por carrera -->
+    <div class="filters">
+        <button class="filter-btn active" onclick="filtrarCat('todos',this)"><i class="fas fa-th"></i> Todas las materias</button>
+        <button class="filter-btn" onclick="filtrarCat('matematicas',this)"><i class="fas fa-square-root-alt"></i> Matemáticas</button>
+        <button class="filter-btn" onclick="filtrarCat('fisica',this)"><i class="fas fa-atom"></i> Física</button>
+        <button class="filter-btn" onclick="filtrarCat('quimica',this)"><i class="fas fa-flask"></i> Química</button>
+        <button class="filter-btn" onclick="filtrarCat('programacion',this)"><i class="fas fa-code"></i> Programación</button>
+        <button class="filter-btn" onclick="filtrarCat('electricidad',this)"><i class="fas fa-bolt"></i> Electricidad</button>
+    </div>
+
+    <!-- ── MATEMÁTICAS ── -->
+    <div class="cat-section" id="cat-matematicas">
+        <div class="cat-title"><i class="fas fa-square-root-alt" style="color:#ff9800;"></i> Matemáticas y Cálculo</div>
+        <div class="courses-grid">
+
+            <div class="course-card" data-cat="matematicas">
+                <div class="course-banner" style="background:linear-gradient(135deg,#e65100,#ff9800);">📐</div>
+                <div class="course-body">
+                    <div class="course-title">Cálculo Diferencial</div>
+                    <div class="course-desc">Límites, derivadas y sus aplicaciones. Base para análisis de sistemas dinámicos en mecatrónica y energía.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-orange">Ingeniería</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/math/calculus-1" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+            <div class="course-card" data-cat="matematicas">
+                <div class="course-banner" style="background:linear-gradient(135deg,#bf360c,#e64a19);">∫</div>
+                <div class="course-body">
+                    <div class="course-title">Cálculo Integral</div>
+                    <div class="course-desc">Integrales definidas e indefinidas, aplicaciones en área, volumen y trabajo. Clave para termodinámica.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-orange">Ingeniería</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/math/calculus-2" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+            <div class="course-card" data-cat="matematicas">
+                <div class="course-banner" style="background:linear-gradient(135deg,#1565c0,#1e88e5);">🔢</div>
+                <div class="course-body">
+                    <div class="course-title">Álgebra Lineal</div>
+                    <div class="course-desc">Vectores, matrices y sistemas de ecuaciones. Fundamental para control automático y robótica.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-purple">Mecatrónica</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/math/linear-algebra" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+            <div class="course-card" data-cat="matematicas">
+                <div class="course-banner" style="background:linear-gradient(135deg,#4a148c,#7b1fa2);">📊</div>
+                <div class="course-body">
+                    <div class="course-title">Estadística y Probabilidad</div>
+                    <div class="course-desc">Media, desviación estándar, distribuciones. Útil para control de calidad en procesos industriales.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-orange">Industrial</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/math/statistics-probability" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ── FÍSICA ── -->
+    <div class="cat-section" id="cat-fisica">
+        <div class="cat-title"><i class="fas fa-atom" style="color:#e53935;"></i> Física</div>
+        <div class="courses-grid">
+
+            <div class="course-card" data-cat="fisica">
+                <div class="course-banner" style="background:linear-gradient(135deg,#b71c1c,#f44336);">⚙️</div>
+                <div class="course-body">
+                    <div class="course-title">Física — Fuerzas y Movimiento</div>
+                    <div class="course-desc">Cinemática, dinámica y leyes de Newton. Base para diseño mecánico y análisis de maquinaria industrial.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-purple">Mecatrónica</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/science/physics/forces-newtons-laws" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+            <div class="course-card" data-cat="fisica electricidad">
+                <div class="course-banner" style="background:linear-gradient(135deg,#1565c0,#42a5f5);">⚡</div>
+                <div class="course-body">
+                    <div class="course-title">Electricidad y Circuitos</div>
+                    <div class="course-desc">Ley de Ohm, circuitos en serie/paralelo y potencia eléctrica. Esencial para instalaciones de energía renovable.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-orange">Renovables</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/science/physics/circuits-topic" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+            <div class="course-card" data-cat="fisica">
+                <div class="course-banner" style="background:linear-gradient(135deg,#006064,#00acc1);">🌡️</div>
+                <div class="course-body">
+                    <div class="course-title">Termodinámica</div>
+                    <div class="course-desc">Temperatura, calor, transferencia de energía y leyes termodinámicas. Clave para sistemas de energía.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-orange">Renovables</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/science/ap-physics-2/ap-thermodynamics" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+            <div class="course-card" data-cat="fisica electricidad">
+                <div class="course-banner" style="background:linear-gradient(135deg,#880e4f,#e91e63);">🧲</div>
+                <div class="course-body">
+                    <div class="course-title">Magnetismo y Electromagnetismo</div>
+                    <div class="course-desc">Campos magnéticos, inducción electromagnética y motores. Fundamental para generadores y turbinas eólicas.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-orange">Renovables</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/science/physics/magnetic-forces-and-magnetic-fields" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ── QUÍMICA ── -->
+    <div class="cat-section" id="cat-quimica">
+        <div class="cat-title"><i class="fas fa-flask" style="color:#9c27b0;"></i> Química</div>
+        <div class="courses-grid">
+
+            <div class="course-card" data-cat="quimica">
+                <div class="course-banner" style="background:linear-gradient(135deg,#4a148c,#9c27b0);">⚗️</div>
+                <div class="course-body">
+                    <div class="course-title">Química General</div>
+                    <div class="course-desc">Tabla periódica, enlaces químicos y reacciones. Base para materiales industriales y procesos químicos.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-orange">Industrial</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/science/chemistry" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+            <div class="course-card" data-cat="quimica">
+                <div class="course-banner" style="background:linear-gradient(135deg,#1b5e20,#43a047);">🧪</div>
+                <div class="course-body">
+                    <div class="course-title">Electroquímica</div>
+                    <div class="course-desc">Pilas electroquímicas, electrólisis y celdas de combustible. Directamente aplicado a almacenamiento de energía renovable.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-orange">Renovables</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/science/ap-chemistry-beta/x2eef969c74e0d802:electrochemistry" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ── PROGRAMACIÓN ── -->
+    <div class="cat-section" id="cat-programacion">
+        <div class="cat-title"><i class="fas fa-code" style="color:#1565c0;"></i> Programación y Computación</div>
+        <div class="courses-grid">
+
+            <div class="course-card" data-cat="programacion">
+                <div class="course-banner" style="background:linear-gradient(135deg,#1a237e,#3949ab);">💻</div>
+                <div class="course-body">
+                    <div class="course-title">Introducción a la Programación</div>
+                    <div class="course-desc">Variables, condiciones, bucles y funciones con JavaScript. Ideal para comenzar a programar microcontroladores.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-purple">Mecatrónica</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/computing/computer-programming/programming" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+            <div class="course-card" data-cat="programacion">
+                <div class="course-banner" style="background:linear-gradient(135deg,#004d40,#00897b);">🤖</div>
+                <div class="course-body">
+                    <div class="course-title">Algoritmos y Estructuras de Datos</div>
+                    <div class="course-desc">Diseño y análisis de algoritmos eficientes. Aplicable a sistemas de control automático y PLCs.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-purple">Mecatrónica</span>
+                        <span class="ctag ctag-orange">Intermedio</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/computing/computer-science/algorithms" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ── ELECTRICIDAD ── -->
+    <div class="cat-section" id="cat-electricidad">
+        <div class="cat-title"><i class="fas fa-bolt" style="color:#ffc107;"></i> Electricidad Aplicada</div>
+        <div class="courses-grid">
+
+            <div class="course-card" data-cat="electricidad">
+                <div class="course-banner" style="background:linear-gradient(135deg,#f57f17,#fbc02d);">🔌</div>
+                <div class="course-body">
+                    <div class="course-title">Circuitos Eléctricos Básicos</div>
+                    <div class="course-desc">Resistencias, capacitores, inductores y análisis de circuitos DC/AC. Indispensable para instalaciones solares y eólicas.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-orange">Renovables</span>
+                        <span class="ctag ctag-blue">Español</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/science/physics/circuits-topic/circuits-resistance/a/ee-circuit-analysis-overview" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+            <div class="course-card" data-cat="electricidad">
+                <div class="course-banner" style="background:linear-gradient(135deg,#e65100,#ff7043);">⚡</div>
+                <div class="course-body">
+                    <div class="course-title">Electrostática y Campo Eléctrico</div>
+                    <div class="course-desc">Carga eléctrica, ley de Coulomb y potencial eléctrico. Base teórica para paneles fotovoltaicos.</div>
+                    <div class="course-tags">
+                        <span class="ctag ctag-green">Gratis</span>
+                        <span class="ctag ctag-orange">Renovables</span>
+                        <span class="ctag ctag-red">Básico</span>
+                    </div>
+                    <a href="https://es.khanacademy.org/science/physics/electric-charge-electric-force-and-voltage" target="_blank" class="btn-khan">
+                        <i class="fas fa-graduation-cap"></i> Ir al curso
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Botón ir a Khan Academy -->
+    <div style="text-align:center;margin-top:10px;margin-bottom:30px;">
+        <a href="https://es.khanacademy.org" target="_blank"
+           style="display:inline-flex;align-items:center;gap:10px;padding:14px 30px;background:#1db954;color:white;border-radius:10px;text-decoration:none;font-weight:700;font-size:1rem;box-shadow:0 4px 12px rgba(29,185,84,0.3);transition:background .2s;">
+            <i class="fas fa-graduation-cap"></i> Explorar más cursos en Khan Academy
+        </a>
+    </div>
+
+</div>
+
+<script>
+function filtrarCat(cat, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.cat-section').forEach(s => {
+        s.style.display = (cat === 'todos' || s.id === 'cat-' + cat) ? 'block' : 'none';
+    });
+}
+</script>
+</body>
+</html>

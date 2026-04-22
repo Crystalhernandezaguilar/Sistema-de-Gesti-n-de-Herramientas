@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Inventario - UTNG</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; }
+
+        .navbar {
+            background: linear-gradient(135deg, #d84315, #bf360c);
+            color: white; padding: 15px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .navbar h1 { font-size: 20px; }
+        .navbar a {
+            background: rgba(255,255,255,0.2); color: white;
+            padding: 8px 16px; border-radius: 5px; text-decoration: none; font-size: 14px;
+        }
+
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+
+        .card {
+            background: white; border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 25px;
+        }
+
+        .card-header {
+            padding: 20px 25px; border-bottom: 1px solid #e0e0e0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .card-header h2 { color: #d84315; font-size: 18px; }
+
+        .card-body { padding: 25px; }
+
+        /* Formulario */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block; font-size: 13px;
+            font-weight: 600; color: #555; margin-bottom: 5px;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 9px 12px;
+            border: 1px solid #ddd; border-radius: 6px;
+            font-size: 14px; font-family: inherit;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none; border-color: #d84315;
+        }
+        .form-group textarea { resize: vertical; height: 60px; }
+
+        .btn {
+            padding: 9px 20px; border: none; border-radius: 6px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            text-decoration: none; display: inline-block;
+        }
+        .btn-primary { background: #d84315; color: white; }
+        .btn-primary:hover { background: #bf360c; }
+        .btn-warning { background: #f57c00; color: white; }
+        .btn-warning:hover { background: #e65100; }
+        .btn-danger { background: #c62828; color: white; }
+        .btn-danger:hover { background: #b71c1c; }
+        .btn-sm { padding: 5px 12px; font-size: 12px; }
+        .btn-green { background: #2e7d32; color: white; }
+        .btn-green:hover { background: #1b5e20; }
+        .btn-outline {
+            background: transparent; color: #2e7d32;
+            border: 2px solid #2e7d32; padding: 7px 18px;
+        }
+        .btn-outline:hover { background: #2e7d32; color: white; }
+
+        /* Flash */
+        .alert {
+            padding: 12px 20px; border-radius: 6px;
+            margin-bottom: 20px; font-size: 14px;
+        }
+        .alert-success { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .alert-error   { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+        .alert-warning { background: #fff3cd; color: #856404; border-left: 4px solid #ffc107; }
+
+        /* Tabla */
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            background: #f5f5f5; padding: 12px 15px;
+            text-align: left; font-size: 13px;
+            color: #555; border-bottom: 2px solid #e0e0e0;
+        }
+        tbody td {
+            padding: 12px 15px; border-bottom: 1px solid #f0f0f0;
+            font-size: 14px; color: #333;
+        }
+        tbody tr:hover { background: #fafafa; }
+
+        .badge {
+            padding: 3px 10px; border-radius: 12px;
+            font-size: 11px; font-weight: 600;
+        }
+        .badge-green  { background: #d4edda; color: #155724; }
+        .badge-orange { background: #fff3cd; color: #856404; }
+        .badge-red    { background: #f8d7da; color: #721c24; }
+
+        .actions { display: flex; gap: 6px; }
+
+        /* ── SECCIÓN IMPORTAR EXCEL ── */
+        .excel-section {
+            border: 2px dashed #c8e6c9;
+            border-radius: 10px;
+            background: #f9fbe7;
+            padding: 20px 25px;
+        }
+        .excel-section-title {
+            font-size: 15px; font-weight: 700;
+            color: #2e7d32; margin-bottom: 4px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .excel-section-title span { font-size: 20px; }
+        .excel-section-sub {
+            font-size: 12px; color: #777; margin-bottom: 16px;
+        }
+
+        .excel-row {
+            display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;
+        }
+        .excel-file-wrap { flex: 1; min-width: 220px; }
+        .excel-file-wrap label {
+            display: block; font-size: 12px;
+            font-weight: 600; color: #555; margin-bottom: 5px;
+        }
+        .excel-file-wrap input[type="file"] {
+            width: 100%; padding: 7px 10px;
+            border: 1px solid #ddd; border-radius: 6px;
+            font-size: 13px; font-family: inherit;
+            background: white;
+        }
+        .excel-file-wrap input[type="file"]:focus { outline: none; border-color: #2e7d32; }
+
+        .col-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
+        .col-tag {
+            background: #1b5e20; color: white;
+            border-radius: 4px; padding: 2px 9px;
+            font-size: 11px; font-family: monospace; font-weight: 600;
+        }
+        .col-tag.requerido { background: #d84315; }
+        .excel-hint {
+            font-size: 11px; color: #777; margin-top: 8px; line-height: 1.6;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none; position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center; align-items: center; z-index: 999;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: white; border-radius: 10px;
+            padding: 30px; width: 500px; max-width: 95%;
+        }
+        .modal h3 { color: #d84315; margin-bottom: 20px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .btn-secondary { background: #e0e0e0; color: #333; }
+
+        /* Buscador */
+        .search-input {
+            padding: 7px 12px; border: 1px solid #ddd;
+            border-radius: 6px; font-size: 13px; width: 220px;
+        }
+        .search-input:focus { outline: none; border-color: #d84315; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>📋 Inventario de Herramientas</h1>
+    <a href="{{ url_for('dashboard_laboratorista') }}">← Regresar</a>
+</nav>
+
+<div class="container">
+
+    <!-- ── MENSAJES FLASH ── -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, msg in messages %}
+                <div class="alert alert-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- ════════════════════════════════════════════ -->
+    <!--  CARD: AGREGAR HERRAMIENTA (manual)         -->
+    <!-- ════════════════════════════════════════════ -->
+    <div class="card">
+        <div class="card-header">
+            <h2>Agregar Herramienta</h2>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                <input type="hidden" name="accion" value="agregar">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Código de Inventario *</label>
+                        <input type="text" name="codigo" required placeholder="Ej: MULT-001">
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre *</label>
+                        <input type="text" name="nombre" required placeholder="Ej: Multímetro Digital">
+                    </div>
+                    <div class="form-group">
+                        <label>Categoría</label>
+                        <select name="categoria">
+                            <option value="">Sin categoría</option>
+                            <option value="Medición">Medición</option>
+                            <option value="Alimentación">Alimentación</option>
+                            <option value="Prototipado">Prototipado</option>
+                            <option value="Herramienta Manual">Herramienta Manual</option>
+                            <option value="Soldadura">Soldadura</option>
+                            <option value="Electrónica">Electrónica</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Cantidad Total *</label>
+                        <input type="number" name="cantidad_total" required min="1" placeholder="0">
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label>Descripción</label>
+                        <textarea name="descripcion" placeholder="Descripción opcional..."></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Agregar Herramienta</button>
+            </form>
+
+            <!-- ── SEPARADOR ── -->
+            <hr style="margin: 25px 0; border: none; border-top: 1px solid #f0f0f0;">
+
+            <!-- ── IMPORTAR EXCEL ── -->
+            <div class="excel-section">
+                <div class="excel-section-title">
+                    <span>📊</span> Importar herramientas desde Excel
+                </div>
+                <div class="excel-section-sub">
+                    Carga múltiples herramientas de una sola vez subiendo un archivo .xlsx o .xls
+                </div>
+
+                <form method="POST"
+                      action="{{ url_for('herramientas.importar_excel') }}"
+                      enctype="multipart/form-data">
+                    <div class="excel-row">
+                        <div class="excel-file-wrap">
+                            <label>Selecciona el archivo Excel (.xlsx / .xls)</label>
+                            <input type="file" name="archivo_excel"
+                                   accept=".xlsx,.xls" required>
+                        </div>
+                        <button type="submit" class="btn btn-green">
+                            ⬆ Importar
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Columnas requeridas -->
+                <div class="col-tags">
+                    <span style="font-size:11px; color:#555; font-weight:600; align-self:center;">
+                        Columnas del Excel:
+                    </span>
+                    <span class="col-tag requerido">codigo_inventario ✱</span>
+                    <span class="col-tag requerido">nombre ✱</span>
+                    <span class="col-tag requerido">cantidad_total ✱</span>
+                    <span class="col-tag">descripcion</span>
+                    <span class="col-tag">categoria</span>
+                </div>
+                <div class="excel-hint">
+                    ✱ Columnas obligatorias &nbsp;·&nbsp;
+                    La primera fila del Excel debe contener exactamente esos encabezados &nbsp;·&nbsp;
+                    Si el código ya existe se actualizará el registro existente.
+                </div>
+            </div>
+            <!-- ── FIN IMPORTAR EXCEL ── -->
+
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════ -->
+    <!--  CARD: TABLA DE HERRAMIENTAS                -->
+    <!-- ════════════════════════════════════════════ -->
+    <div class="card">
+        <div class="card-header">
+            <h2>Herramientas Registradas
+                <span style="font-size:13px; font-weight:400; color:#888; margin-left:8px;">
+                    {{ herramientas|length }} herramientas
+                </span>
+            </h2>
+            <input type="text" id="buscador" class="search-input"
+                   placeholder="🔍 Buscar herramienta...">
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <table id="tablaHerramientas">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Categoría</th>
+                        <th>Descripción</th>
+                        <th>Total</th>
+                        <th>Disponibles</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for h in herramientas %}
+                <tr>
+                    <td><strong>{{ h.codigo_inventario }}</strong></td>
+                    <td>{{ h.nombre }}</td>
+                    <td>{{ h.categoria or '—' }}</td>
+                    <td style="color:#888; font-size:13px;">{{ h.descripcion or '—' }}</td>
+                    <td>{{ h.cantidad_total }}</td>
+                    <td>{{ h.cantidad_disponible }}</td>
+                    <td>
+                        {% if h.cantidad_disponible == 0 %}
+                        <span class="badge badge-red">Agotado</span>
+                        {% elif h.cantidad_disponible < h.cantidad_total * 0.3 %}
+                        <span class="badge badge-orange">Limitado</span>
+                        {% else %}
+                        <span class="badge badge-green">Disponible</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="actions">
+                            <button class="btn btn-warning btn-sm"
+                                    onclick='abrirEditar(
+                                         {{ h.id_herramienta }},
+                                         "{{ h.codigo_inventario }}",
+                                         "{{ h.nombre }}",
+                                          "{{ h.descripcion or "" }}",
+                                        "{{ h.categoria or "" }}",
+                                        {{ h.cantidad_total }}
+                                    )'>
+                                    Editar
+</button>
+                            
+
+                            <button class="btn btn-danger btn-sm"
+                                onclick="verPiezas({{ h.id_herramienta }}, '{{ h.nombre }}')">
+                                Ver piezas / Baja
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                 </tbody>
+            </table>
+        </div>
+    </div> 
+
+
+<!-- Modal: lista de piezas individuales -->
+<div class="modal-overlay" id="modalPiezas">
+    <div class="modal" style="width: 650px;">
+        <h3>Piezas de: <span id="piezas_nombre"></span></h3>
+        <table style="width:100%; font-size:13px; margin-top:15px;">
+            <thead>
+                <tr>
+                    <th>N° Serie</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="piezas_tbody">
+                <!-- Se llena con JS via fetch -->
+            </tbody>
+        </table>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="cerrarModal()">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: confirmar baja de pieza específica -->
+<div class="modal-overlay" id="modalBajaPieza">
+    <div class="modal">
+        <h3>Dar de Baja Pieza</h3>
+        <p>Pieza: <strong id="baja_serie"></strong></p>
+        <form method="POST" action="/herramientas/baja_pieza">
+            <input type="hidden" name="id_pieza" id="baja_id_pieza">
+            <div class="form-group" style="margin-top:15px;">
+                <label>Motivo de baja *</label>
+                <textarea name="motivo" required 
+                    placeholder="Ej: Daño físico, pérdida, obsolescencia..."
+                    style="width:100%; padding:8px; border:1px solid #ddd; 
+                           border-radius:6px; height:80px;"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" 
+                    onclick="cerrarModalBaja()">Cancelar</button>
+                <button type="submit" class="btn btn-danger">Confirmar Baja</button>
+            </div>
+        </form>
+    </div>
+</div>
+        
+
+<!-- Modal Editar -->
+<div class="modal-overlay" id="modalEditar">
+    <div class="modal">
+        <h3>Editar Herramienta</h3>
+        <form method="POST">
+            <input type="hidden" name="accion" value="editar">
+            <input type="hidden" name="id_herramienta" id="edit_id">
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+                <div class="form-group">
+                    <label>Código *</label>
+                    <input type="text" name="codigo" id="edit_codigo" required>
+                </div>
+                <div class="form-group">
+                    <label>Nombre *</label>
+                    <input type="text" name="nombre" id="edit_nombre" required>
+                </div>
+                <div class="form-group">
+                    <label>Categoría</label>
+                    <select name="categoria" id="edit_categoria">
+                        <option value="">Sin categoría</option>
+                        <option value="Medición">Medición</option>
+                        <option value="Alimentación">Alimentación</option>
+                        <option value="Prototipado">Prototipado</option>
+                        <option value="Herramienta Manual">Herramienta Manual</option>
+                        <option value="Soldadura">Soldadura</option>
+                        <option value="Electrónica">Electrónica</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Cantidad Total *</label>
+                    <input type="number" name="cantidad_total" id="edit_cantidad" required min="1">
+                </div>
+                <div class="form-group" style="grid-column: span 2;">
+                    <label>Descripción</label>
+                    <textarea name="descripcion" id="edit_descripcion"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Eliminar -->
+<div class="modal-overlay" id="modalEliminar">
+    <div class="modal">
+        <h3>Confirmar Eliminación</h3>
+        <p style="margin-bottom:20px;">
+            ¿Estás seguro que deseas eliminar <strong id="eliminar_nombre"></strong>?
+        </p>
+        <form method="POST">
+            <input type="hidden" name="accion" value="eliminar">
+            <input type="hidden" name="id_herramienta" id="eliminar_id">
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>
+                <button type="submit" class="btn btn-danger">Eliminar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function abrirEditar(id, codigo, nombre, descripcion, categoria, cantidad) {
+    document.getElementById('edit_id').value        = id;
+    document.getElementById('edit_codigo').value    = codigo;
+    document.getElementById('edit_nombre').value    = nombre;
+    document.getElementById('edit_descripcion').value = descripcion;
+    document.getElementById('edit_categoria').value = categoria;
+    document.getElementById('edit_cantidad').value  = cantidad;
+    document.getElementById('modalEditar').classList.add('active');
+}
+
+function confirmarEliminar(id, nombre) {
+    document.getElementById('eliminar_id').value       = id;
+    document.getElementById('eliminar_nombre').textContent = nombre;
+    document.getElementById('modalEliminar').classList.add('active');
+}
+
+function cerrarModal() {
+    document.getElementById('modalEditar').classList.remove('active');
+    document.getElementById('modalEliminar').classList.remove('active');
+    document.getElementById('modalPiezas').classList.remove('active');
+}
+
+function cerrarModalBaja() {
+    document.getElementById('modalBajaPieza').classList.remove('active');
+}
+
+// Cargar piezas de una herramienta via fetch
+function verPiezas(idHerramienta, nombre) {
+    document.getElementById('piezas_nombre').textContent = nombre;
+    document.getElementById('modalPiezas').classList.add('active');
+    
+    fetch(`/herramientas/piezas/${idHerramienta}`)
+        .then(r => r.json())
+        .then(piezas => {
+            const tbody = document.getElementById('piezas_tbody');
+            tbody.innerHTML = piezas.map(p => `
+                <tr>
+                    <td><strong>${p.numero_serie}</strong></td>
+                    <td>
+                        <span class="badge ${
+                            p.estado === 'disponible' ? 'badge-green' :
+                            p.estado === 'prestada'   ? 'badge-orange' : 'badge-red'
+                        }">${p.estado}</span>
+                    </td>
+                    <td>
+                        ${p.estado === 'disponible' ? `
+                        <button class="btn btn-danger btn-sm"
+                            onclick="abrirBajaPieza(${p.id_pieza}, '${p.numero_serie}')">
+                            Dar de baja
+                        </button>` : '—'}
+                    </td>
+                </tr>
+            `).join('');
+        });
+}
+
+function abrirBajaPieza(idPieza, serie) {
+    document.getElementById('baja_id_pieza').value = idPieza;
+    document.getElementById('baja_serie').textContent = serie;
+    document.getElementById('modalBajaPieza').classList.add('active');
+}
+
+function cerrarModalBaja() {
+    document.getElementById('modalBajaPieza').classList.remove('active');
+}
+// Buscador en tiempo real
+document.getElementById('buscador').addEventListener('input', function () {
+    const texto = this.value.toLowerCase();
+    document.querySelectorAll('#tablaHerramientas tbody tr').forEach(fila => {
+        fila.style.display = fila.textContent.toLowerCase().includes(texto) ? '' : 'none';
+    });
+});
+</script>
+</body>
+</html>

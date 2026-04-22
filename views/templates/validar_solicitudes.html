@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Validar Solicitudes</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; }
+        .navbar {
+            background: linear-gradient(135deg, #d84315, #bf360c);
+            color: white; padding: 15px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .navbar a { color: white; text-decoration: none; }
+        .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+        .card {
+            background: white; padding: 30px;
+            border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+        .card h2 { margin-bottom: 20px; font-size: 18px; }
+        .card h2.pendiente { color: #f57c00; }
+        .card h2.aprobada { color: #388e3c; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; font-size: 14px; }
+        th { background: #f5f5f5; font-weight: 600; }
+        .btn {
+            padding: 7px 14px; border: none;
+            border-radius: 5px; cursor: pointer;
+            font-size: 13px; font-weight: 600; margin-right: 5px;
+        }
+        .btn-aprobar { background: #4caf50; color: white; }
+        .btn-rechazar { background: #f44336; color: white; }
+        .btn-entregar { background: #1565c0; color: white; }
+        .btn:hover { opacity: 0.85; }
+        .empty { text-align: center; padding: 30px; color: #999; }
+        .alert {
+            padding: 12px 20px; border-radius: 6px;
+            margin-bottom: 20px; background: #d4edda; color: #155724;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <h1>Validar Solicitudes</h1>
+    <a href="{{ url_for('dashboard_laboratorista') }}">← Regresar</a>
+</nav>
+
+<div class="container">
+
+    <!-- SOLICITUDES PENDIENTES -->
+    <div class="card">
+        <h2 class="pendiente">⏳ Solicitudes Pendientes</h2>
+        {% if solicitudes %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Alumno</th>
+                    <th>Matrícula</th>
+                    <th>Grupo</th>
+                    <th>Herramientas</th>
+                    <th>Fecha</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sol in solicitudes %}
+                <tr>
+                    <td>#{{ sol.id_solicitud }}</td>
+                    <td>{{ sol.alumno_nombre }}</td>
+                    <td>{{ sol.alumno_matricula }}</td>
+                    <td>{{ sol.grupo }}</td>
+                    <td>{{ sol.herramientas }}</td>
+                    <td>{{ sol.fecha_solicitud.strftime('%d/%m/%Y %H:%M') }}</td>
+                    <td>
+                        <button class="btn btn-aprobar" onclick="validar({{ sol.id_solicitud }}, 'aprobar')">✓ Aprobar</button>
+                        <button class="btn btn-rechazar" onclick="validar({{ sol.id_solicitud }}, 'rechazar')">✗ Rechazar</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty">No hay solicitudes pendientes</p>
+        {% endif %}
+    </div>
+
+    <!-- SOLICITUDES APROBADAS - PENDIENTES DE ENTREGA -->
+    <div class="card">
+        <h2 class="aprobada">✅ Aprobadas — Entrega Física</h2>
+        {% if aprobadas %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Alumno</th>
+                    <th>Matrícula</th>
+                    <th>Grupo</th>
+                    <th>Herramientas</th>
+                    <th>Fecha Aprobación</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sol in aprobadas %}
+                <tr>
+                    <td>#{{ sol.id_solicitud }}</td>
+                    <td>{{ sol.alumno_nombre }}</td>
+                    <td>{{ sol.alumno_matricula }}</td>
+                    <td>{{ sol.grupo }}</td>
+                    <td>{{ sol.herramientas }}</td>
+                    <td>{{ sol.fecha_validacion.strftime('%d/%m/%Y %H:%M') if sol.fecha_validacion else '—' }}</td>
+                    <td>
+                        <button class="btn btn-entregar"
+                            onclick="confirmarEntrega({{ sol.id_solicitud }}, '{{ sol.alumno_matricula }}')">
+                            📦 Confirmar Entrega
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty">No hay solicitudes pendientes de entrega</p>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+function validar(id, accion) {
+    const comentarios = prompt(`${accion === 'aprobar' ? 'Aprobar' : 'Rechazar'} solicitud. Comentarios (opcional):`);
+    if (comentarios === null) return;
+
+    const formData = new FormData();
+    formData.append('id_solicitud', id);
+    formData.append('accion', accion);
+    formData.append('comentarios', comentarios);
+
+    fetch('/api/validar-solicitud', {
+        method: 'POST',
+        body: formData
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.ok) {
+            alert('Solicitud procesada correctamente');
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    });
+}
+
+function confirmarEntrega(id_solicitud, alumno_matricula) {
+    if (!confirm('¿Confirmar que se entregó físicamente la herramienta al alumno?')) return;
+
+    const formData = new FormData();
+    formData.append('id_solicitud', id_solicitud);
+    formData.append('alumno_matricula', alumno_matricula);
+
+    fetch('/api/entregar-solicitud', {
+        method: 'POST',
+        body: formData
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.ok) {
+            alert('Entrega registrada. Préstamo activo.');
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    });
+}
+</script>
+</body>
+</html>

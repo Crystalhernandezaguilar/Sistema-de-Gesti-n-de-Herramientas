@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Solicitudes - Sistema de Gestión</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .navbar h1 { font-size: 20px; }
+
+        .navbar a {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .navbar a:hover { background: rgba(255,255,255,0.3); }
+
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .page-header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .page-header h2 { color: #1565c0; margin-bottom: 10px; }
+
+        .solicitudes-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #424242;
+        }
+
+        tr:hover { background: #f9f9f9; }
+
+        /* ── Badges ── */
+        .badge {
+            padding: 5px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge-pendiente  { background: #fff3cd; color: #856404; }
+        .badge-aprobada   { background: #cce5ff; color: #004085; }
+        .badge-entregada  { background: #d4edda; color: #155724; }
+        .badge-rechazada  { background: #f8d7da; color: #721c24; }
+        .badge-devuelta   { background: #d1ecf1; color: #0c5460; }
+
+        .timeline { font-size: 12px; color: #666; margin-top: 5px; }
+
+        .detail-row { font-size: 13px; color: #666; }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 20px;
+            fill: #ccc;
+        }
+
+        .empty-state h3 { color: #666; margin-bottom: 10px; }
+
+        @media (max-width: 768px) {
+            table { font-size: 13px; }
+            th, td { padding: 10px 5px; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>📋 Mis Solicitudes</h1>
+    <a href="{{ url_for('dashboard_alumno') }}">← Regresar al Dashboard</a>
+</nav>
+
+<div class="container">
+    <div class="page-header">
+        <h2>Historial de Solicitudes</h2>
+        <p>Revisa el estado de todas tus solicitudes de herramientas</p>
+    </div>
+
+    <div class="solicitudes-container">
+        {% if solicitudes %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Herramienta</th>
+                    <th>Cantidad</th>
+                    <th>Estado</th>
+                    <th>Fechas</th>
+                    <th>Detalles</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for solicitud in solicitudes %}
+                <tr>
+                    {# ── Columna 1: ID ── #}
+                    <td><strong>#{{ solicitud.id_solicitud }}</strong></td>
+
+                    {# ── Columna 2: Herramienta ──
+                         El modelo devuelve: "Martillo (2), Desarmador (1)"
+                         Separamos nombre y cantidad con rsplit #}
+                    <td>
+                        {% if solicitud.herramientas %}
+                            {% for parte in solicitud.herramientas.split(', ') %}
+                                {{ parte.rsplit(' (', 1)[0] }}<br>
+                            {% endfor %}
+                        {% else %}
+                            <span style="color:#999">Sin herramientas</span>
+                        {% endif %}
+                    </td>
+
+                    {# ── Columna 3: Cantidad ── #}
+                    <td>
+                        {% if solicitud.herramientas %}
+                            {% for parte in solicitud.herramientas.split(', ') %}
+                                {% if '(' in parte %}
+                                    {{ parte.rsplit(' (', 1)[1].replace(')', '') }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                                <br>
+                            {% endfor %}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    {# ── Columna 4: Estado ── #}
+                    <td>
+                        {% if solicitud.estado == 'Pendiente' %}
+                            <span class="badge badge-pendiente">⏳ Pendiente</span>
+                        {% elif solicitud.estado == 'Aprobada' %}
+                            <span class="badge badge-aprobada">🔖 Aprobada</span>
+                        {% elif solicitud.estado == 'Entregada' %}
+                            <span class="badge badge-entregada">✅ Entregada</span>
+                        {% elif solicitud.estado == 'Rechazada' %}
+                            <span class="badge badge-rechazada">❌ Rechazada</span>
+                        {% else %}
+                            <span class="badge badge-devuelta">🔄 {{ solicitud.estado }}</span>
+                        {% endif %}
+                    </td>
+
+                    {# ── Columna 5: Fechas ── #}
+                    <td>
+                        <div><strong>Solicitado:</strong> {{ solicitud.fecha_solicitud }}</div>
+                        {% if solicitud.fecha_validacion %}
+                            <div class="timeline">
+                                <strong>Validado:</strong> {{ solicitud.fecha_validacion }}
+                            </div>
+                        {% endif %}
+                    </td>
+
+                    {# ── Columna 6: Detalles ──
+                         BUG CORREGIDO: era solicitud.laboratorista
+                         el campo real en BD es laboratorista_usuario #}
+                    <td>
+                        {% if solicitud.estado == 'Pendiente' %}
+                            <span class="detail-row">Esperando validación del laboratorista</span>
+                        {% elif solicitud.estado == 'Aprobada' %}
+                            <span class="detail-row">
+                                Aprobado por: {{solicitud.laboratorista_nombre  }}
+                            </span>
+                        {% elif solicitud.estado == 'Entregada' %}
+                            <span class="detail-row">
+                                Entregado por: {{ solicitud.laboratorista_nombre  }}
+                            </span><br>
+                            <span class="detail-row" style="color:#f44336; font-weight:bold;">
+                                ⚠️ Recuerda devolver la herramienta
+                            </span>
+                        {% elif solicitud.estado == 'Rechazada' %}
+                            <span class="detail-row">
+                                Rechazado por: {{ solicitud.laboratorista_nombre  }}
+                            </span>
+                            {% if solicitud.comentarios %}
+                                <br><span class="detail-row">{{ solicitud.comentarios }}</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="detail-row">✓ Préstamo completado</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% else %}
+        <div class="empty-state">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1
+                         0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7
+                         v-2h10v2zm0-4H7V7h10v2z"/>
+            </svg>
+            <h3>No tienes solicitudes</h3>
+            <p>Haz clic en "Solicitar Herramienta" para realizar tu primera solicitud</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+</body>
+</html>

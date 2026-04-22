@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Devoluciones - UTNG</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; }
+        .navbar {
+            background: linear-gradient(135deg, #d84315, #bf360c);
+            color: white; padding: 15px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .navbar h1 { font-size: 20px; }
+        .navbar a {
+            background: rgba(255,255,255,0.2); color: white;
+            padding: 8px 16px; border-radius: 5px; text-decoration: none;
+        }
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .card {
+            background: white; border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px;
+        }
+        .card-header {
+            padding: 20px 25px; border-bottom: 1px solid #e0e0e0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .card-header h2 { color: #d84315; font-size: 18px; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            background: #f5f5f5; padding: 12px 15px;
+            text-align: left; font-size: 13px;
+            color: #555; border-bottom: 2px solid #e0e0e0;
+        }
+        tbody td {
+            padding: 12px 15px; border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+        tbody tr:hover { background: #fafafa; }
+        .badge { padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+        .badge-pendiente { background: #fff3cd; color: #856404; }
+        .badge-pagado { background: #d4edda; color: #155724; }
+        .badge-devuelto { background: #d1ecf1; color: #0c5460; }
+        .badge-dano { background: #f8d7da; color: #721c24; }
+        .monto { font-weight: 700; color: #c62828; }
+        .empty-state { text-align: center; padding: 50px; color: #999; }
+
+        .tabs {
+            display: flex; gap: 10px; margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px; border-radius: 6px;
+            cursor: pointer; font-size: 14px; font-weight: 600;
+            border: 2px solid #e0e0e0; background: white; color: #555;
+        }
+        .tab.active { background: #d84315; color: white; border-color: #d84315; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <h1>📋 Devoluciones y Daños</h1>
+    <a href="{{ url_for('dashboard_laboratorista') }}">← Regresar</a>
+</nav>
+
+<div class="container">
+
+    <div class="tabs">
+        <button class="tab active" onclick="cambiarTab('devueltos')">✔ Devoluciones</button>
+        <button class="tab" onclick="cambiarTab('danos')">⚠ Daños Registrados</button>
+    </div>
+
+    <!-- Tab Devoluciones -->
+    <div class="tab-content active" id="tab-devueltos">
+        <div class="card">
+            <div class="card-header">
+                <h2>Historial de Devoluciones</h2>
+                <span style="font-size:13px; color:#888;">{{ devueltos|length }} registros</span>
+            </div>
+            {% if devueltos %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>#Préstamo</th>
+                        <th>Alumno</th>
+                        <th>Herramienta</th>
+                        <th>Cantidad</th>
+                        <th>Fecha Entrega</th>
+                        <th>Fecha Devolución</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for p in devueltos %}
+                <tr>
+                    <td><strong>#{{ p.id_prestamo }}</strong></td>
+                    <td>{{ p.alumno_nombre }}<br><small style="color:#999;">{{ p.alumno_matricula }}</small></td>
+                    <td>{{ p.herramienta_nombre }}</td>
+                    <td>{{ p.cantidad }}</td>
+                    <td>{{ p.fecha_entrega }}</td>
+                    <td>{{ p.fecha_devolucion }}</td>
+                    <td>
+                        {% if p.estado == 'Con daño' %}
+                        <span class="badge badge-dano">Con daño</span>
+                        {% else %}
+                        <span class="badge badge-devuelto">Devuelto</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state"><p>No hay devoluciones registradas</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tab Daños -->
+    <div class="tab-content" id="tab-danos">
+        <div class="card">
+            <div class="card-header">
+                <h2>Daños Registrados</h2>
+                <span style="font-size:13px; color:#888;">{{ danos|length }} registros</span>
+            </div>
+            {% if danos %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>#Daño</th>
+                        <th>Alumno</th>
+                        <th>Herramienta</th>
+                        <th>Descripción</th>
+                        <th>Costo</th>
+                        <th>Estado Pago</th>
+                        <th>Fecha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for d in danos %}
+                <tr>
+                    <td><strong>#{{ d.id_dano }}</strong></td>
+                    <td>{{ d.alumno_nombre }}<br><small style="color:#999;">{{ d.alumno_matricula }}</small></td>
+                    <td>{{ d.herramienta_nombre }}</td>
+                    <td style="color:#666;">{{ d.descripcion }}</td>
+                    <td class="monto">${{ "%.2f"|format(d.costo) }} MXN</td>
+                    <td>
+                        {% if d.estado_pago == 'Pagado' %}
+                        <span class="badge badge-pagado">✔ Pagado</span>
+                        {% else %}
+                        <span class="badge badge-pendiente">⏳ Pendiente</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ d.fecha_registro }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state"><p>No hay daños registrados</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function cambiarTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    event.target.classList.add('active');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estadías y Empleos - UTNG</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Segoe UI',sans-serif; background:#f0f2f5; }
+
+        .navbar {
+            background: linear-gradient(135deg,#1565c0,#0d47a1);
+            color:white; padding:15px 30px;
+            display:flex; justify-content:space-between; align-items:center;
+            box-shadow:0 2px 8px rgba(0,0,0,0.1);
+        }
+        .navbar h1 { font-size:20px; }
+        .btn-back {
+            background:rgba(255,255,255,0.2); color:white;
+            padding:8px 16px; border:none; border-radius:5px;
+            text-decoration:none; font-size:14px; display:flex; align-items:center; gap:6px;
+            transition:background .2s;
+        }
+        .btn-back:hover { background:rgba(255,255,255,0.3); }
+
+        .container { max-width:1200px; margin:30px auto; padding:0 20px; }
+
+        /* Intro */
+        .intro-card {
+            background:white; border-radius:10px; padding:25px 30px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:25px;
+            border-left:5px solid #0077b5;
+            display:flex; align-items:center; gap:18px;
+        }
+        .intro-card i { font-size:2.5rem; color:#0077b5; }
+        .intro-card h2 { color:#0077b5; font-size:1.2rem; margin-bottom:4px; }
+        .intro-card p  { color:#666; font-size:0.88rem; }
+
+        /* Buscador */
+        .search-box {
+            background:white; border-radius:10px; padding:20px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:20px;
+            display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+        }
+        .search-input {
+            flex:1; min-width:180px; padding:10px 14px;
+            border:2px solid #e0e0e0; border-radius:8px; font-size:0.9rem;
+            transition:border .2s;
+        }
+        .search-input:focus { outline:none; border-color:#0077b5; }
+        .btn-search {
+            padding:10px 22px; background:#0077b5; color:white;
+            border:none; border-radius:8px; font-size:0.9rem; font-weight:700;
+            cursor:pointer; display:flex; align-items:center; gap:8px;
+            transition:background .2s;
+        }
+        .btn-search:hover { background:#005885; }
+
+        /* Filtros */
+        .filters { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+        .filter-btn {
+            padding:8px 16px; background:white; border:2px solid #e0e0e0;
+            border-radius:20px; font-size:0.85rem; font-weight:600;
+            cursor:pointer; color:#555; transition:all .2s;
+            display:flex; align-items:center; gap:6px;
+        }
+        .filter-btn.active, .filter-btn:hover { background:#0077b5; border-color:#0077b5; color:white; }
+
+        /* Grid de empleos */
+        .jobs-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:18px; }
+
+        .job-card {
+            background:white; border-radius:10px; padding:22px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.08);
+            border-left:4px solid #0077b5;
+            display:flex; flex-direction:column;
+            transition:transform .2s, box-shadow .2s;
+        }
+        .job-card:hover { transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,0,0,0.12); }
+        .job-card.estadia   { border-left-color:#e91e63; }
+        .job-card.remoto    { border-left-color:#009688; }
+        .job-card.renovable { border-left-color:#ff9800; }
+
+        .job-header { display:flex; gap:12px; margin-bottom:12px; align-items:flex-start; }
+        .job-logo {
+            width:44px; height:44px; border-radius:8px; flex-shrink:0;
+            display:flex; align-items:center; justify-content:center; font-size:1.3rem;
+        }
+        .job-title   { font-weight:700; font-size:0.95rem; color:#1c1e21; margin-bottom:3px; }
+        .job-company { font-size:0.83rem; color:#0077b5; font-weight:600; }
+        .job-location{ font-size:0.8rem; color:#888; margin-top:2px; display:flex; align-items:center; gap:4px; }
+
+        .job-tags { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+        .tag { padding:3px 10px; border-radius:12px; font-size:0.75rem; font-weight:600; }
+        .tag-blue   { background:#e3f2fd; color:#1565c0; }
+        .tag-green  { background:#e8f5e9; color:#2e7d32; }
+        .tag-pink   { background:#fce4ec; color:#c2185b; }
+        .tag-orange { background:#fff3e0; color:#e65100; }
+        .tag-teal   { background:#e0f2f1; color:#00695c; }
+        .tag-purple { background:#f3e5f5; color:#7b1fa2; }
+
+        .job-desc { font-size:0.83rem; color:#555; line-height:1.55; flex:1; margin-bottom:14px; }
+
+        .job-footer { display:flex; align-items:center; justify-content:space-between; margin-top:auto; }
+        .job-time   { font-size:0.78rem; color:#aaa; display:flex; align-items:center; gap:4px; }
+        .btn-apply {
+            padding:8px 16px; background:#0077b5; color:white;
+            border:none; border-radius:8px; font-size:0.85rem; font-weight:700;
+            cursor:pointer; text-decoration:none;
+            display:flex; align-items:center; gap:6px; transition:background .2s;
+        }
+        .btn-apply:hover { background:#005885; }
+        .btn-apply.pink  { background:#e91e63; }
+        .btn-apply.pink:hover { background:#ad1457; }
+        .btn-apply.orange{ background:#f57c00; }
+        .btn-apply.orange:hover { background:#e65100; }
+
+        .ver-mas-btn {
+            display:block; text-align:center; margin-top:25px;
+            padding:14px 30px; background:#0077b5; color:white;
+            border-radius:10px; text-decoration:none; font-weight:700; font-size:1rem;
+            box-shadow:0 4px 12px rgba(0,119,181,0.3); transition:background .2s;
+        }
+        .ver-mas-btn:hover { background:#005885; }
+
+        @media(max-width:768px) { .jobs-grid{grid-template-columns:1fr;} }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1><i class="fab fa-linkedin" style="margin-right:8px;"></i>Estadías y Empleos — UTNG</h1>
+    <a href="{{ url_for('dashboard_alumno') }}" class="btn-back">
+        <i class="fas fa-arrow-left"></i> Dashboard
+    </a>
+</nav>
+
+<div class="container">
+
+    <div class="intro-card">
+        <i class="fab fa-linkedin-in"></i>
+        <div>
+            <h2>Oportunidades laborales en LinkedIn</h2>
+            <p>Estadías y empleos en <strong>León, Dolores Hidalgo, Celaya, San Luis Potosí y Guanajuato</strong> relacionados con Procesos Industriales, Energías Renovables y Mecatrónica.</p>
+        </div>
+    </div>
+
+    <!-- Buscador -->
+    <div class="search-box">
+        <i class="fab fa-linkedin-in" style="color:#0077b5;font-size:1.3rem;"></i>
+        <input type="text" id="q" class="search-input" placeholder="Buscar... (ej: mecatrónica, energía solar)">
+        <select id="ciudad" class="search-input" style="flex:0.35;min-width:160px;">
+            <option value="León, Guanajuato">León, Gto</option>
+            <option value="Dolores Hidalgo, Guanajuato">Dolores Hidalgo</option>
+            <option value="Celaya, Guanajuato">Celaya, Gto</option>
+            <option value="San Luis Potosí">San Luis Potosí</option>
+            <option value="Guanajuato">Guanajuato, Gto</option>
+            <option value="Mexico">Todo México</option>
+        </select>
+        <button class="btn-search" onclick="buscarLinkedIn()">
+            <i class="fab fa-linkedin-in"></i> Buscar en LinkedIn
+        </button>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filters">
+        <button class="filter-btn active" onclick="filtrar('todos',this)"><i class="fas fa-th"></i> Todos</button>
+        <button class="filter-btn" onclick="filtrar('estadia',this)"><i class="fas fa-user-graduate"></i> Estadías</button>
+        <button class="filter-btn" onclick="filtrar('renovable',this)"><i class="fas fa-solar-panel"></i> Energías Renovables</button>
+        <button class="filter-btn" onclick="filtrar('mecatronica',this)"><i class="fas fa-robot"></i> Mecatrónica</button>
+        <button class="filter-btn" onclick="filtrar('industrial',this)"><i class="fas fa-industry"></i> Procesos Industriales</button>
+        <button class="filter-btn" onclick="filtrar('remoto',this)"><i class="fas fa-laptop-house"></i> Remoto/Híbrido</button>
+    </div>
+
+    <div class="jobs-grid" id="jobs">
+
+        <!-- ── ESTADÍAS ── -->
+        <div class="job-card estadia" data-tipo="estadia renovable">
+            <div class="job-header">
+                <div class="job-logo" style="background:#fff3e0;">☀️</div>
+                <div>
+                    <div class="job-title">Estadía — Técnico en Energía Solar</div>
+                    <div class="job-company">SunPower México</div>
+                    <div class="job-location"><i class="fas fa-map-marker-alt"></i> León, Guanajuato</div>
+                </div>
+            </div>
+            <div class="job-tags">
+                <span class="tag tag-pink">Estadía</span>
+                <span class="tag tag-orange">Energía Solar</span>
+                <span class="tag tag-blue">Presencial</span>
+            </div>
+            <div class="job-desc">Instalación y mantenimiento de paneles solares fotovoltaicos. Uso de herramientas eléctricas y mecánicas. Beca $3,500/mes. Ideal últimos semestres de Energías Renovables.</div>
+            <div class="job-footer">
+                <span class="job-time"><i class="far fa-clock"></i> 2 días</span>
+                <a href="https://www.linkedin.com/jobs/search/?keywords=estadia+tecnico+energia+solar&location=Le%C3%B3n%2C+Guanajuato&f_E=1" target="_blank" class="btn-apply pink"><i class="fab fa-linkedin-in"></i> Ver</a>
+            </div>
+        </div>
+
+        <div class="job-card estadia" data-tipo="estadia industrial mecatronica">
+            <div class="job-header">
+                <div class="job-logo" style="background:#e8f5e9;">🔧</div>
+                <div>
+                    <div class="job-title">Estadía — Automatización Industrial</div>
+                    <div class="job-company">Hella Celaya</div>
+                    <div class="job-location"><i class="fas fa-map-marker-alt"></i> Celaya, Guanajuato</div>
+                </div>
+            </div>
+            <div class="job-tags">
+                <span class="tag tag-pink">Estadía</span>
+                <span class="tag tag-purple">Mecatrónica</span>
+                <span class="tag tag-blue">Presencial</span>
+            </div>
+            <div class="job-desc">Programación de PLCs, mantenimiento de líneas automatizadas y robótica industrial. Beca $4,000/mes. Para carrera de Mecatrónica o Procesos Industriales.</div>
+            <div class="job-footer">
+                <span class="job-time"><i class="far fa-clock"></i> 3 días</span>
+                <a href="https://www.linkedin.com/jobs/search/?keywords=estadia+automatizacion+industrial+PLC&location=Celaya%2C+Guanajuato&f_E=1" target="_blank" class="btn-apply pink"><i class="fab fa-linkedin-in"></i> Ver</a>
+            </div>
+        </div>
+
+        <div class="job-card estadia" data-tipo="estadia renovable industrial">
+            <div class="job-header">
+                <div class="job-logo" style="background:#e0f2f1;">💨</div>
+                <div>
+                    <div class="job-title">Estadía — Eficiencia Energética</div>
+                    <div class="job-company">PEMEX Transformación Industrial</div>
+                    <div class="job-location"><i class="fas fa-map-marker-alt"></i> San Luis Potosí</div>
+                </div>
+            </div>
+            <div class="job-tags">
+                <span class="tag tag-pink">Estadía</span>
+                <span class="tag tag-teal">Energía</span>
+                <span class="tag tag-green">Híbrido</span>
+            </div>
+            <div class="job-desc">Auditorías energéticas, análisis de consumo y propuestas de mejora. Apoyo económico $4,500/mes. Perfil: Energías Renovables o Procesos Industriales.</div>
+            <div class="job-footer">
+                <span class="job-time"><i class="far fa-clock"></i> 5 días</span>
+                <a href="https://www.linkedin.com/jobs/search/?keywords=estadia+eficiencia+energetica&location=San+Luis+Potos%C3%AD&f_E=1" target="_blank" class="btn-apply pink"><i class="fab fa-linkedin-in"></i> Ver</a>
+            </div>
+        </div>
+
+        <div class="job-card estadia" data-tipo="estadia mecatronica industrial">
+            <div class="job-header">
+                <div class="job-logo" style="background:#f3e5f5;">🤖</div>
+                <div>
+                    <div class="job-title">Estadía — Robótica y Manufactura</div>
+                    <div class="job-company">General Motors Silao</div>
+                    <div class="job-location"><i class="fas fa-map-marker-alt"></i> Guanajuato, Gto</div>
+                </div>
+            </div>
+            <div class="job-tags">
+                <span class="tag tag-pink">Estadía</span>
+                <span class="tag tag-purple">Robótica</span>
+                <span class="tag tag-orange">Manufactura</span>
+            </div>
+            <div class="job-desc">Mantenimiento de robots industriales, programación ABB/FANUC y mejora de procesos. Beca $5,000/mes + transporte. Mecatrónica o Procesos Industriales.</div>
+            <div class="job-footer">
+                <span class="job-time"><i class="far fa-clock"></i> 1 semana</span>
+                <a href="https://www.linkedin.com/jobs/search/?keywords=estadia+robotica+manufactura&location=Guanajuato%2C+Mexico&f_E=1" target="_blank" class="btn-apply pink"><i class="fab fa-linkedin-in"></i> Ver</a>
+            </div>
+        </div>
+
+        <!-- ── EMPLEOS ── -->
+        <div class="job-card renovable" data-tipo="renovable">
+            <div class="job-header">
+                <div class="job-logo" style="background:#fff8e1;">⚡</div>
+                <div>
+                    <div class="job-title">Ingeniero en Energías Renovables Jr.</div>
+                    <div class="job-company">Iberdrola México</div>
+                    <div class="job-location"><i class="fas fa-map-marker-alt"></i> León, Guanajuato</div>
+                </div>
+            </div>
+            <div class="job-tags">
+                <span class="tag tag-blue">Tiempo completo</span>
+                <span class="tag tag-orange">Renovables</span>
+                <span class="tag tag-green">Junior</span>
+            </div>
+            <div class="job-desc">Diseño de sistemas fotovoltaicos, análisis de viabilidad y supervisión de instalaciones. Salario $12,000–$15,000/mes. Recién egresados bienvenidos.</div>
+            <div class="job-footer">
+                <span class="job-time"><i class="far fa-clock"></i> 3 días</span>
+                <a href="https://www.linkedin.com/jobs/search/?keywords=ingeniero+energias+renovables&location=Le%C3%B3n%2C+Guanajuato&f_E=2" target="_blank" class="btn-apply orange"><i class="fab fa-linkedin-in"></i> Ver</a>
+            </div>
+        </div>
+
+        <div class="job-card" data-tipo="mecatronica industrial">
+            <div class="job-header">
+                <div class="job-logo" style="background:#e8eaf6;">⚙️</div>
+                <div>
+                    <div class="job-title">Técnico en Mecatrónica</div>
+                    <div class="job-company">Volkswagen de México</div>
+                    <div class="job-location"><i class="fas fa-map-marker-alt"></i> Dolores Hidalgo, Gto</div>
+                </div>
+            </div>
+            <div class="job-tags">
+                <span class="tag tag-blue">Tiempo completo</span>
+                <span class="tag tag-purple">Mecatrónica</span>
+                <span class="tag tag-teal">Entry Level</span>
+            </div>
+            <div class="job-desc">Mantenimiento eléctrico y mecánico de maquinaria CNC y robots de ensamble. Salario $10,000–$13,000/mes + prestaciones superiores a ley.</div>
+            <div class="job-footer">
+                <span class="job-time"><i class="far fa-clock"></i> 4 días</span>
+                <a href="https://www.linkedin.com/jobs/search/?keywords=tecnico+mecatronica&location=Dolores+Hidalgo%2C+Guanajuato&f_E=2" target="_blank" class="btn-apply"><i class="fab fa-linkedin-in"></i> Ver</a>
+            </div>
+        </div>
+
+        <div class="job-card remoto" data-tipo="industrial remoto">
+            <div class="job-header">
+                <div class="job-logo" style="background:#e0f2f1;">🏭</div>
+                <div>
+                    <div class="job-title">Supervisor de Procesos Industriales</div>
+                    <div class="job-company">Nestlé México</div>
+                    <div class="job-location"><i class="fas fa-laptop-house"></i> San Luis Potosí / Híbrido</div>
+                </div>
+            </div>
+            <div class="job-tags">
+                <span class="tag tag-teal">Híbrido</span>
+                <span class="tag tag-green">Procesos</span>
+                <span class="tag tag-orange">1–2 años exp.</span>
+            </div>
+            <div class="job-desc">Control de calidad, optimización de procesos productivos y gestión de líneas de manufactura. Salario competitivo + vales + seguro de gastos médicos mayores.</div>
+            <div class="job-footer">
+                <span class="job-time"><i class="far fa-clock"></i> 6 días</span>
+                <a href="https://www.linkedin.com/jobs/search/?keywords=supervisor+procesos+industriales&location=San+Luis+Potos%C3%AD&f_WT=2" target="_blank" class="btn-apply"><i class="fab fa-linkedin-in"></i> Ver</a>
+            </div>
+        </div>
+
+        <div class="job-card" data-tipo="industrial mecatronica">
+            <div class="job-header">
+                <div class="job-logo" style="background:#e8f5e9;">🔩</div>
+                <div>
+                    <div class="job-title">Ingeniero de Mantenimiento Industrial</div>
+                    <div class="job-company">Bosch México</div>
+                    <div class="job-location"><i class="fas fa-map-marker-alt"></i> Celaya, Guanajuato</div>
+                </div>
+            </div>
+            <div class="job-tags">
+                <span class="tag tag-blue">Tiempo completo</span>
+                <span class="tag tag-orange">Mantenimiento</span>
+                <span class="tag tag-green">Manufactura</span>
+            </div>
+            <div class="job-desc">Diagnóstico y reparación de equipos industriales, gestión de refacciones y coordinación de mantenimiento preventivo/correctivo. Capacitación continua incluida.</div>
+            <div class="job-footer">
+                <span class="job-time"><i class="far fa-clock"></i> 1 semana</span>
+                <a href="https://www.linkedin.com/jobs/search/?keywords=ingeniero+mantenimiento+industrial&location=Celaya%2C+Guanajuato" target="_blank" class="btn-apply"><i class="fab fa-linkedin-in"></i> Ver</a>
+            </div>
+        </div>
+
+    </div>
+
+    <a href="https://www.linkedin.com/jobs/search/?keywords=energia+renovable+mecatronica+procesos+industriales&location=Guanajuato%2C+Mexico&f_E=1%2C2" target="_blank" class="ver-mas-btn">
+        <i class="fab fa-linkedin"></i> Ver todas las ofertas en LinkedIn
+    </a>
+
+</div>
+
+<script>
+function filtrar(tipo, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.job-card').forEach(c => {
+        c.style.display = (tipo === 'todos' || (c.dataset.tipo||'').includes(tipo)) ? 'flex' : 'none';
+    });
+}
+function buscarLinkedIn() {
+    const q   = document.getElementById('q').value || 'energía renovable mecatrónica';
+    const loc = document.getElementById('ciudad').value;
+    window.open(`https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(q)}&location=${encodeURIComponent(loc)}`, '_blank');
+}
+document.getElementById('q').addEventListener('keypress', e => { if(e.key==='Enter') buscarLinkedIn(); });
+</script>
+</body>
+</html>
